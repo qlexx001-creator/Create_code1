@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <title>สร้างป้ายรหัสสินค้า</title>
+    <title>สร้างป้ายรหัสสินค้า (Fix Print)</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
@@ -19,6 +19,7 @@
             --card-bg: rgba(255, 255, 255, 0.9);
         }
 
+        /* UI Styles */
         body { 
             font-family: 'Sarabun', sans-serif; 
             background: var(--bg-ui); 
@@ -89,32 +90,55 @@
         .btn-gen { background: var(--primary); color: white; }
         .btn-print { background: var(--success); color: white; }
 
+        /* Preview Only Styles */
         #print-content { width: 100%; display: flex; flex-direction: column; align-items: center; }
         .a4-page { 
-            width: 842pt; height: 595pt; 
-            background: white; padding: 20pt; margin: 0 0 30px 0; 
-            display: grid; align-content: start; page-break-after: always;
+            width: 297mm; height: 210mm; 
+            background: white; padding: 10mm; margin: 0 0 30px 0; 
+            display: grid; align-content: start; 
             box-shadow: 0 0 30px rgba(0,0,0,0.05);
+            box-sizing: border-box;
+            overflow: hidden;
         }
 
         .tag-box { 
             position: relative; border: var(--thick) solid #000; 
-            border-radius: var(--rad); padding: 10pt; box-sizing: border-box; 
+            border-radius: var(--rad); padding: 5mm; box-sizing: border-box; 
             display: flex; flex-direction: column; justify-content: space-between;
+            overflow: hidden;
         }
 
         .text-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .text-table td { text-align: center; vertical-align: middle; word-wrap: break-word; line-height: var(--line-height); }
         .tag-header-text { font-weight: 600; }
         .tag-sub-text { font-weight: 600; }
-        .tag-number { position: absolute; top: 6pt; right: 8pt; font-size: 8pt; color: #94a3b8; font-weight: bold; }
+        .tag-number { position: absolute; top: 2mm; right: 2mm; font-size: 8pt; color: #94a3b8; font-weight: bold; }
         .barcode-container { width: 100%; display: flex; justify-content: center; margin-top: auto; }
+        .barcode-container svg { max-width: 100%; height: auto; }
 
+        /* Print Specific Engine */
         @media print {
-            @page { size: A4 landscape; margin: 0; }
-            body { background: none; padding: 0; margin: 0; }
+            @page { 
+                size: A4 landscape; 
+                margin: 0; 
+            }
+            html, body { 
+                margin: 0 !important; 
+                padding: 0 !important; 
+                background: #fff !important;
+            }
             .ui-panel { display: none !important; }
-            .a4-page { box-shadow: none; margin: 0; width: 842pt; height: 595pt; }
+            #print-content { margin: 0 !important; padding: 0 !important; width: 297mm; }
+            .a4-page { 
+                margin: 0 !important; 
+                padding: 10mm !important; /* เว้นระยะขอบกระดาษกันตกขอบ */
+                box-shadow: none !important; 
+                page-break-after: always !important;
+                page-break-inside: avoid !important;
+                width: 297mm !important;
+                height: 210mm !important;
+            }
+            .a4-page:last-child { page-break-after: avoid !important; }
         }
     </style>
 </head>
@@ -157,14 +181,14 @@
             </div>
 
             <div class="section-box">
-                <div class="section-title"><span>📏</span> ขนาดและกรอบ (Point)</div>
+                <div class="section-title"><span>📏</span> ขนาดและกรอบ (มิลลิเมตร)</div>
                 <div class="row-inputs">
-                    <div class="input-group"><label>กว้าง</label><input type="number" id="wVal" value="240"></div>
-                    <div class="input-group"><label>สูง</label><input type="number" id="hVal" value="160"></div>
+                    <div class="input-group"><label>กว้าง (mm)</label><input type="number" id="wVal" value="85"></div>
+                    <div class="input-group"><label>สูง (mm)</label><input type="number" id="hVal" value="55"></div>
                 </div>
                 <div class="row-inputs">
-                    <div class="input-group"><label>ระยะห่าง</label><input type="number" id="gapVal" value="10"></div>
-                    <div class="input-group"><label>ความโค้ง</label><input type="number" id="radVal" value="8"></div>
+                    <div class="input-group"><label>ระยะห่าง (mm)</label><input type="number" id="gapVal" value="5"></div>
+                    <div class="input-group"><label>ความโค้ง (pt)</label><input type="number" id="radVal" value="8"></div>
                 </div>
                 <div class="input-group"><label>ความหนาเส้นขอบ (px)</label><input type="number" id="thickVal" value="2"></div>
             </div>
@@ -238,23 +262,26 @@
             const container = document.getElementById('print-content');
             container.innerHTML = '';
 
-            const cols = Math.floor((842 - 40 + config.gap) / (config.w + config.gap));
-            const rows = Math.floor((595 - 40 + config.gap) / (config.h + config.gap));
+            // คำนวณจำนวนคอลัมน์และแถว (หักลบ Margin ของกระดาษ 20mm)
+            const availableW = 297 - 20; 
+            const availableH = 210 - 20;
+            const cols = Math.floor((availableW + config.gap) / (config.w + config.gap));
+            const rows = Math.floor((availableH + config.gap) / (config.h + config.gap));
             const perPage = Math.max(1, cols * rows);
 
             let currentSeq = config.start;
             for (let i = 0; i < config.num; i += perPage) {
                 const page = document.createElement('div');
                 page.className = 'a4-page';
-                page.style.gridTemplateColumns = `repeat(${cols}, ${config.w}pt)`;
-                page.style.gap = `${config.gap}pt`;
+                page.style.gridTemplateColumns = `repeat(${cols}, ${config.w}mm)`;
+                page.style.gap = `${config.gap}mm`;
 
                 for (let j = 0; j < perPage && (i + j) < config.num; j++) {
                     const tagId = `bc-${i + j}`;
                     const tag = document.createElement('div');
                     tag.className = 'tag-box';
-                    tag.style.width = `${config.w}pt`;
-                    tag.style.height = `${config.h}pt`;
+                    tag.style.width = `${config.w}mm`;
+                    tag.style.height = `${config.h}mm`;
                     tag.style.setProperty('--rad', config.rad);
                     tag.style.setProperty('--thick', config.thick);
                     tag.style.setProperty('--line-height', config.lineH);
@@ -265,7 +292,7 @@
                             <table class="text-table">
                                 <tr><td class="tag-header-text" style="font-size: ${config.fH}">${fullText}</td></tr>
                                 <tr><td class="tag-sub-text" style="font-size: ${config.fS}; color: ${config.colorS}">${matchedName}</td></tr>
-                                <tr><td style="font-size: 8pt; color: #94a3b8; padding-top: 4pt;">${config.note}</td></tr>
+                                <tr><td style="font-size: 8pt; color: #94a3b8; padding-top: 2mm;">${config.note}</td></tr>
                             </table>
                         </div>
                         <div class="barcode-container"><svg id="${tagId}"></svg></div>
