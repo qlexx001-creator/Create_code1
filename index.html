@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <title>สร้างป้ายรหัสสินค้า (Clean UI)</title>
+    <title>สร้างป้ายรหัสสินค้า (Clean UI) - Modified</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
@@ -17,14 +17,13 @@
         * { box-sizing: border-box; }
         body { font-family: 'Sarabun', sans-serif; background: var(--bg-ui); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; color: #334155; }
 
-        /* --- ซ่อนลูกศรขึ้นลงในช่องตัวเลข (จุดที่พี่สั่ง) --- */
         input::-webkit-outer-spin-button,
         input::-webkit-inner-spin-button {
             -webkit-appearance: none;
             margin: 0;
         }
         input[type=number] {
-            -moz-appearance: textfield; /* สำหรับ Firefox */
+            -moz-appearance: textfield;
             text-align: center;
         }
 
@@ -52,7 +51,6 @@
         .btn-gen { background: var(--primary); color: white; }
         .btn-print { background: var(--success); color: white; }
 
-        /* Print Preview */
         #print-content { width: 100%; display: flex; flex-direction: column; align-items: center; }
         .a4-page { 
             width: 297mm; height: 210mm; background: white; padding: 10mm; margin: 0 0 30px 0; 
@@ -242,6 +240,8 @@
                     tag.style.setProperty('--rad', config.rad);
 
                     const tid = `bc-${globalId}`;
+                    
+                    // Logic แก้ไข: ตัด SV-ST- ออก
                     const displayCode = item.code.replace('SV-ST-', '');
                     const fullLabel = `${displayCode}-${currentNum}`;
 
@@ -266,8 +266,9 @@
                     }
 
                     const targetId = tid;
-                    const bVal = item.code;
-                    const bTxt = fullLabel;
+                    const bVal = fullLabel; // ค่าที่สแกนได้
+                    const bTxt = fullLabel; // ข้อความใต้บาร์โค้ด
+                    
                     setTimeout(() => {
                         JsBarcode(`#${targetId}`, bVal, {
                             format: "CODE128", width: 2, height: config.bcH, displayValue: true, 
