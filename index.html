@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <title>สร้างป้ายรหัสสินค้า</title>
+    <title>สร้างป้ายรหัสสินค้า (Clean UI)</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
@@ -16,12 +16,24 @@
         }
         * { box-sizing: border-box; }
         body { font-family: 'Sarabun', sans-serif; background: var(--bg-ui); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; color: #334155; }
-        .ui-panel { background: var(--card-bg); backdrop-filter: blur(10px); padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); width: 100%; max-width: 1100px; margin-bottom: 40px; border: 1px solid rgba(255,255,255,0.7); }
+
+        /* --- ซ่อนลูกศรขึ้นลงในช่องตัวเลข (จุดที่พี่สั่ง) --- */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield; /* สำหรับ Firefox */
+            text-align: center;
+        }
+
+        .ui-panel { background: var(--card-bg); backdrop-filter: blur(10px); padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); width: 100%; max-width: 1200px; margin-bottom: 40px; border: 1px solid rgba(255,255,255,0.7); }
         .header-title { text-align: center; margin-bottom: 25px; }
         .header-title h1 { margin: 0; font-size: 24px; color: var(--accent); font-weight: 600; }
         .db-status-box { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px dashed #cbd5e1; padding: 15px 25px; border-radius: 12px; margin-bottom: 25px; }
-        .queue-section { background: white; border: 1px solid #e2e8f0; border-radius: 15px; padding: 20px; margin-bottom: 25px; }
-        .queue-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .queue-section { background: white; border: 1px solid #e2e8f0; border-radius: 15px; padding: 20px; margin-bottom: 25px; overflow-x: auto; }
+        .queue-table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 800px; }
         .queue-table th { text-align: left; font-size: 13px; color: #64748b; padding: 10px; border-bottom: 2px solid #f1f5f9; }
         .queue-table td { padding: 10px; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
         .btn-del { color: var(--danger); cursor: pointer; border: none; background: none; font-weight: bold; }
@@ -31,7 +43,7 @@
         .input-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
         .input-group label { font-size: 12px; font-weight: 600; color: #475569; }
         .row-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        input { width: 100%; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 14px; transition: all 0.2s; font-family: inherit; }
+        input { width: 100%; padding: 8px 10px; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 14px; transition: all 0.2s; font-family: inherit; }
         input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
         .btn-add-item { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 0 20px; cursor: pointer; font-size: 20px; }
         .btn-group-main { display: grid; grid-template-columns: 1.2fr 1fr; gap: 15px; margin-top: 30px; }
@@ -40,9 +52,14 @@
         .btn-gen { background: var(--primary); color: white; }
         .btn-print { background: var(--success); color: white; }
 
+        /* Print Preview */
         #print-content { width: 100%; display: flex; flex-direction: column; align-items: center; }
-        .a4-page { width: 297mm; height: 210mm; background: white; padding: 10mm; margin: 0 0 30px 0; display: grid; align-content: start; box-shadow: 0 0 30px rgba(0,0,0,0.05); box-sizing: border-box; overflow: hidden; }
-        .tag-box { position: relative; border: var(--thick) solid #000; border-radius: var(--rad); padding: 5mm; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+        .a4-page { 
+            width: 297mm; height: 210mm; background: white; padding: 10mm; margin: 0 0 30px 0; 
+            display: flex; flex-wrap: wrap; align-content: flex-start; overflow: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.05); box-sizing: border-box; 
+        }
+        .tag-box { position: relative; border: var(--thick) solid #000; border-radius: var(--rad); padding: 5mm; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }
         .tag-number { position: absolute; top: 1mm; right: 2mm; font-size: 7pt; color: #cbd5e1; }
         .text-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .text-table td { text-align: center; vertical-align: middle; word-wrap: break-word; line-height: 1.2; }
@@ -51,16 +68,23 @@
 
         @media print {
             @page { size: A4 landscape; margin: 0; }
+            html, body { background: none; margin: 0 !important; padding: 0 !important; height: auto; overflow: visible; }
             .ui-panel { display: none !important; }
-            #print-content { margin: 0 !important; padding: 0 !important; width: 297mm; }
-            .a4-page { margin: 0 !important; padding: 10mm !important; box-shadow: none !important; page-break-after: always !important; width: 297mm !important; height: 210mm !important; }
+            #print-content { margin: 0 !important; padding: 0 !important; width: 297mm; display: block; }
+            .a4-page { 
+                margin: 0 !important; padding: 10mm !important; box-shadow: none !important; 
+                page-break-after: always !important; page-break-inside: avoid;
+                width: 297mm !important; height: 210mm !important; 
+                display: flex !important;
+            }
+            .a4-page:last-child { page-break-after: auto !important; }
         }
     </style>
 </head>
 <body>
 
     <div class="ui-panel">
-        <div class="header-title"><h1>สร้างป้ายรหัสสินค้า</h1></div>
+        <div class="header-title"><h1>สร้างป้ายรหัสสินค้า (จัดเรียงอัตโนมัติ)</h1></div>
 
         <div class="db-status-box">
             <div style="display: flex; align-items: center; gap: 12px;">
@@ -81,7 +105,18 @@
 
         <div class="queue-section">
             <table class="queue-table">
-                <thead><tr><th>รหัสสินค้า</th><th>ชื่อรายการ</th><th width="120">จำนวนป้าย</th><th width="50">ลบ</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>รหัสสินค้า</th>
+                        <th>ชื่อรายการ</th>
+                        <th width="70">จำนวน</th>
+                        <th width="75">เริ่มที่</th>
+                        <th width="75">บวกเพิ่ม</th>
+                        <th width="80">กว้าง(mm)</th>
+                        <th width="80">สูง(mm)</th>
+                        <th width="40">ลบ</th>
+                    </tr>
+                </thead>
                 <tbody id="queueBody"></tbody>
             </table>
             <div id="emptyMsg" style="text-align: center; padding: 20px; color: #94a3b8; font-size: 14px;">ยังไม่มีรายการในคิว</div>
@@ -101,11 +136,7 @@
             </div>
 
             <div class="section-box">
-                <div class="section-title"><span>📏</span> ขนาดและกรอบ (mm)</div>
-                <div class="row-inputs">
-                    <div class="input-group"><label>กว้าง (mm)</label><input type="number" id="wVal" value="85"></div>
-                    <div class="input-group"><label>สูง (mm)</label><input type="number" id="hVal" value="55"></div>
-                </div>
+                <div class="section-title"><span>📏</span> สไตล์ขอบและระยะห่าง</div>
                 <div class="row-inputs">
                     <div class="input-group"><label>ระยะห่าง (mm)</label><input type="number" id="gapVal" value="5"></div>
                     <div class="input-group"><label>ความโค้งมุม (pt)</label><input type="number" id="radVal" value="8"></div>
@@ -114,13 +145,9 @@
             </div>
 
             <div class="section-box">
-                <div class="section-title"><span>📝</span> ตั้งค่า Step รันเลข</div>
-                <div class="row-inputs">
-                    <div class="input-group"><label>เลขเริ่มต้น</label><input type="number" id="startNum" value="10"></div>
-                    <div class="input-group"><label>เพิ่มทีละ (Step)</label><input type="number" id="stepInterval" value="10"></div>
-                </div>
+                <div class="section-title"><span>📝</span> หมายเหตุ & ล้างข้อมูล</div>
                 <div class="input-group"><label>หมายเหตุท้ายป้าย</label><input type="text" id="txtNote" value="อย่าลืมเขียนใบเบิกนะจั๊ป"></div>
-                <button style="background: #94a3b8; color: white; padding: 10px; font-size: 12px; width: 100%; border-radius: 8px;" onclick="clearAllQueue()">ล้างคิวทั้งหมด</button>
+                <button style="background: #94a3b8; color: white; padding: 10px; font-size: 12px; width: 100%; border-radius: 8px; margin-top: 10px;" onclick="clearAllQueue()">ล้างคิวทั้งหมด</button>
             </div>
         </div>
 
@@ -152,8 +179,8 @@
         function addItemToQueue() {
             const input = document.getElementById('txtHeader');
             const code = input.value.trim(); if (!code) return;
-            const name = itemDatabase[code] || "ไม่พบข้อมูลในระบบ";
-            printQueue.push({ code: code, name: name, qty: 1 });
+            const name = itemDatabase[code] || "ไม่พบข้อมูล";
+            printQueue.push({ code: code, name: name, qty: 1, start: 10, step: 10, w: 85, h: 55 });
             updateQueueUI(); input.value = ""; input.focus();
         }
 
@@ -165,7 +192,16 @@
                 emptyMsg.style.display = "none";
                 printQueue.forEach((item, index) => {
                     const tr = document.createElement('tr');
-                    tr.innerHTML = `<td><b>${item.code}</b></td><td>${item.name}</td><td><input type="number" min="1" value="${item.qty}" onchange="printQueue[${index}].qty = parseInt(this.value)" style="padding: 5px; width: 60px;"></td><td><button class="btn-del" onclick="removeItem(${index})">✕</button></td>`;
+                    tr.innerHTML = `
+                        <td><b>${item.code}</b></td>
+                        <td>${item.name}</td>
+                        <td><input type="number" min="1" value="${item.qty}" onchange="printQueue[${index}].qty = parseInt(this.value)"></td>
+                        <td><input type="number" value="${item.start}" onchange="printQueue[${index}].start = parseInt(this.value)"></td>
+                        <td><input type="number" value="${item.step}" onchange="printQueue[${index}].step = parseInt(this.value)"></td>
+                        <td><input type="number" value="${item.w}" onchange="printQueue[${index}].w = parseFloat(this.value)"></td>
+                        <td><input type="number" value="${item.h}" onchange="printQueue[${index}].h = parseFloat(this.value)"></td>
+                        <td><button class="btn-del" onclick="removeItem(${index})">✕</button></td>
+                    `;
                     tbody.appendChild(tr);
                 });
             }
@@ -176,72 +212,79 @@
 
         function renderLookup() {
             if (printQueue.length === 0) return alert("เพิ่มรายการก่อนครับ");
+            const container = document.getElementById('print-content');
+            container.innerHTML = '';
+
             const config = {
                 bcH: parseInt(document.getElementById('bcHeight').value),
                 fH: document.getElementById('fHeader').value + 'pt',
                 fS: document.getElementById('fSub').value + 'pt',
                 colorS: document.getElementById('colorSub').value,
                 note: document.getElementById('txtNote').value,
-                w: parseFloat(document.getElementById('wVal').value),
-                h: parseFloat(document.getElementById('hVal').value),
                 gap: parseFloat(document.getElementById('gapVal').value),
-                rad: document.getElementById('radVal').value + 'pt', // ดึงค่าความโค้งมุม
-                thick: document.getElementById('thickVal').value + 'px',
-                startNum: parseInt(document.getElementById('startNum').value),
-                interval: parseInt(document.getElementById('stepInterval').value)
+                rad: document.getElementById('radVal').value + 'pt',
+                thick: document.getElementById('thickVal').value + 'px'
             };
 
-            const container = document.getElementById('print-content');
-            container.innerHTML = '';
-            let flatList = [];
-            printQueue.forEach(item => { for(let i=0; i<item.qty; i++) flatList.push({...item}); });
+            let currentPage = createPage();
+            container.appendChild(currentPage);
+            let globalId = 0;
 
-            const cols = Math.floor((297 - 20 + config.gap) / (config.w + config.gap));
-            const rows_available = Math.floor((210 - 20 + config.gap) / (config.h + config.gap));
-            const perPage = Math.max(1, cols * rows_available);
-
-            for (let i = 0; i < flatList.length; i += perPage) {
-                const page = document.createElement('div');
-                page.className = 'a4-page';
-                page.style.gridTemplateColumns = `repeat(${cols}, ${config.w}mm)`;
-                page.style.gap = `${config.gap}mm`;
-
-                for (let j = 0; j < perPage && (i + j) < flatList.length; j++) {
-                    const currentItem = flatList[i + j];
-                    const tagId = `bc-${i + j}`;
+            printQueue.forEach((item) => {
+                let currentNum = item.start;
+                for (let i = 0; i < item.qty; i++) {
                     const tag = document.createElement('div');
                     tag.className = 'tag-box';
-                    tag.style.width = `${config.w}mm`; tag.style.height = `${config.h}mm`;
+                    tag.style.width = `${item.w}mm`;
+                    tag.style.height = `${item.h}mm`;
+                    tag.style.margin = `${config.gap / 2}mm`;
                     tag.style.setProperty('--thick', config.thick);
-                    tag.style.setProperty('--rad', config.rad); // กำหนดค่าความโค้งมุมให้ CSS variable
-                    
-                    const stepNumber = config.startNum + ((i + j) * config.interval); 
-                    const displayCode = currentItem.code.replace('SV-ST-', '');
-                    const barcodeText = `${displayCode}-${stepNumber}`;
+                    tag.style.setProperty('--rad', config.rad);
+
+                    const tid = `bc-${globalId}`;
+                    const displayCode = item.code.replace('SV-ST-', '');
+                    const fullLabel = `${displayCode}-${currentNum}`;
 
                     tag.innerHTML = `
-                        <div class="tag-number">#${stepNumber}</div>
-                        <div class="text-section">
-                            <table class="text-table">
-                                <tr><td style="font-size: ${config.fH}; font-weight:600;">${currentItem.code}</td></tr>
-                                <tr><td style="font-size: ${config.fS}; color: ${config.colorS}; font-weight:600;">${currentItem.name}</td></tr>
-                                <tr><td style="font-size: 8pt; color: #94a3b8; padding-top: 1mm;">${config.note}</td></tr>
-                            </table>
-                        </div>
-                        <div class="barcode-container"><svg id="${tagId}"></svg></div>
+                        <div class="tag-number">#${currentNum}</div>
+                        <table class="text-table">
+                            <tr><td style="font-size: ${config.fH}; font-weight:600;">${item.code}</td></tr>
+                            <tr><td style="font-size: ${config.fS}; color: ${config.colorS}; font-weight:600;">${item.name}</td></tr>
+                            <tr><td style="font-size: 8pt; color: #94a3b8; padding-top: 1mm;">${config.note}</td></tr>
+                        </table>
+                        <div class="barcode-container"><svg id="${tid}"></svg></div>
                     `;
-                    page.appendChild(tag);
-                    
-                    const tid = tagId;
+
+                    currentPage.appendChild(tag);
+
+                    const pRect = currentPage.getBoundingClientRect();
+                    const tRect = tag.getBoundingClientRect();
+                    if (tRect.bottom > pRect.bottom - 20) {
+                        currentPage = createPage();
+                        container.appendChild(currentPage);
+                        currentPage.appendChild(tag);
+                    }
+
+                    const targetId = tid;
+                    const bVal = item.code;
+                    const bTxt = fullLabel;
                     setTimeout(() => {
-                        JsBarcode(`#${tid}`, currentItem.code, {
+                        JsBarcode(`#${targetId}`, bVal, {
                             format: "CODE128", width: 2, height: config.bcH, displayValue: true, 
-                            text: barcodeText, fontSize: 14, margin: 0, font: 'Sarabun'
+                            text: bTxt, fontSize: 14, margin: 0, font: 'Sarabun'
                         });
                     }, 0);
+
+                    currentNum += item.step;
+                    globalId++;
                 }
-                container.appendChild(page);
-            }
+            });
+        }
+
+        function createPage() {
+            const page = document.createElement('div');
+            page.className = 'a4-page';
+            return page;
         }
     </script>
 </body>
